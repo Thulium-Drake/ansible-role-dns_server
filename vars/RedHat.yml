@@ -6,7 +6,10 @@ dns_server_python_dns_pkg: 'python-dns'
 dns_server_python_requests_pkg: 'python-requests'
 dns_server_sqlite_pkg: 'sqlite'
 dns_server_sqlite_schema: '/usr/share/doc/pdns-backend-sqlite/schema.sqlite3.sql'
-dns_server_selinux_tools_pkg: 'policycoreutils-python-utils'
+dns_server_selinux_tools_pkg:
+  - 'policycoreutils-python-utils'
+  - 'selinux-policy-targeted-extra'
+dns_server_custom_selinux_policy: false
 
 pdns_backend:
   lmdb: 'pdns-backend-lmdb'

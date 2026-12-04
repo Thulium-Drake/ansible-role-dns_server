@@ -4,28 +4,31 @@
     name: "{{ dns_server_selinux_tools_pkg }}"
     state: 'present'
 
-- name: 'Ensure PDNS type enforcement template'
-  ansible.builtin.copy:
-    src: 'pdns-ansible.te'
-    dest: '/etc/selinux/pdns-ansible.te'
-    mode: 0644
-    owner: 'root'
-    group: 'root'
-  register: 'selinux_policy_changed'
+- name: 'Ensure SELinux custom policy'
+  when: dns_server_custom_selinux_policy | bool
+  block:
+    - name: 'Ensure PDNS type enforcement template'
+      ansible.builtin.copy:
+        src: 'pdns-ansible.te'
+        dest: '/etc/selinux/pdns-ansible.te'
+        mode: 0644
+        owner: 'root'
+        group: 'root'
+      register: 'selinux_policy_changed'
 
-- name: 'Compile and load SELinux policy module'
-  ansible.builtin.shell: |
-    checkmodule -M -m -o /etc/selinux/pdns-ansible.mod /etc/selinux/pdns-ansible.te
-    semodule_package -o /etc/selinux/pdns-ansible.pp -m /etc/selinux/pdns-ansible.mod
-    semodule -i /etc/selinux/pdns-ansible.pp
-  args:
-    creates: "{{ (selinux_policy_changed['changed']) | ternary(omit, '/etc/selinux/pdns-ansible.pp') }}"
+    - name: 'Compile and load SELinux policy module'
+      ansible.builtin.shell: |
+        checkmodule -M -m -o /etc/selinux/pdns-ansible.mod /etc/selinux/pdns-ansible.te
+        semodule_package -o /etc/selinux/pdns-ansible.pp -m /etc/selinux/pdns-ansible.mod
+        semodule -i /etc/selinux/pdns-ansible.pp
+      args:
+        creates: "{{ (selinux_policy_changed['changed']) | ternary(omit, '/etc/selinux/pdns-ansible.pp') }}"
 
-- name: 'Ensure correct SELinux file context configuration'
-  community.general.sefcontext:
-    target: '/var/lib/powerdns(/.*)?'
-    setype: 'pdns_conf_t'
-    state: 'present'
+    - name: 'Ensure correct SELinux file context configuration'
+      community.general.sefcontext:
+        target: '/var/lib/powerdns(/.*)?'
+        setype: 'pdns_conf_t'
+        state: 'present'
 
 - name: 'Allow to bind to server port'
   community.general.seport:
